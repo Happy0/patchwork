@@ -465,5 +465,9 @@
 	"API Keys": "API Keys",
 	"OMDB API Key (used for movie search).": "OMDB API Key (used for movie search).",
 	"Import Movie": "Import Movie",
-	"Review Movie": "Review Movie"
+	"Review Movie": "Review Movie",
+	"+ Create invite": "+ Create invite",
+	"": "",
+	"Send this invite code to the Poncho Wonky user you wish to connect with directly and befriend automatically.": "Send this invite code to the Poncho Wonky user you wish to connect with directly and befriend automatically.",
+	"Copy to Clipboard": "Copy to Clipboard"
 }
