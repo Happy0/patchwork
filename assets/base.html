@@ -53,6 +53,12 @@
       remoteError(...args)
     }
 
+    // Redirect any uncaught exceptions crashing the renderer to the main process (otherwise the underlying stack
+    // trace would be swallowed.)
+    process.on("uncaughtException", (err, origin) => {
+      console.error(`[Uncaught server exception] ${(err && err.stack ? err.stack: err) || err}\n`);
+    });
+
     process.exit = function(status) { electron.ipcRenderer.sendSync('exit') }
     // redirect errors to stderr
     window.addEventListener('error', function(e) {
