@@ -1,7 +1,5 @@
 const electron = require("electron");
-const { nativeImage } = require("electron");
 const { Notification } = require("electron");
-const openWindow = require("./lib/window.js");
 
 const Path = require("path");
 const defaultMenu = require("electron-default-menu");
@@ -15,9 +13,7 @@ const {
   isFeatureEnabled,
   enableFeature,
   disableFeature,
-} = require(
-  "./lib/features.js",
-);
+} = require("./lib/features.js");
 const ssbUri = require("ssb-uri2");
 
 const {
@@ -49,8 +45,9 @@ if (process.defaultApp) {
 quitIfAlreadyRunning();
 
 const config = {
-  server:
-    !(process.argv.includes("-g") || process.argv.includes("--use-global-ssb")),
+  server: !(
+    process.argv.includes("-g") || process.argv.includes("--use-global-ssb")
+  ),
 };
 // a flag so we don't start git-ssb-web if a custom path is passed in
 if (process.argv.includes("--path")) {
@@ -64,13 +61,9 @@ electron.app.on("ready", () => {
 == IDENTITY MANAGEMENT ===========================================================================================================
   */
 
-  if (
-    process.argv.includes("--identities-manager")
-  ) {
+  if (process.argv.includes("--identities-manager")) {
     openIdentitiesManager();
-  } else if (
-    process.argv.includes("--ephemeral-networks")
-  ) {
+  } else if (process.argv.includes("--ephemeral-networks")) {
     openEphemeralNetworksManager();
   } else {
     let identities = Identities.list();
@@ -90,6 +83,8 @@ electron.app.on("ready", () => {
       if (configuration.autostart) {
         // Should we? Maybe not... TODO: Maybe remove this pathway.
         startServerForIdentity(identity).then((o) => {
+          const config = o.ssbConfig;
+
           windows.set(identity.keys.id, o);
           // console.log("windows fom open identity", windows);
           if (o.background === null && o?.remoteIdentity) {
@@ -106,6 +101,23 @@ electron.app.on("ready", () => {
                 stopRunningIdentity(config.keys.id);
               });
             }
+          } else {
+            o.background.once("message", (event) => {
+              if (event.type === "server-started") {
+                const identityWindows = windows.get(event.config.keys.id);
+
+                if (identityWindows) {
+                  const renderer = openMainWindowForIdentity(config);
+                  identityWindows.renderer = renderer;
+                  windows.set(config.keys.id, identityWindows);
+                  // console.log("windows from open main", windows);
+                  renderer.on("closed", () => {
+                    delete identityWindows.renderer;
+                    stopRunningIdentity(config.keys.id);
+                  });
+                }
+              }
+            });
           }
         });
       }
@@ -151,21 +163,6 @@ electron.app.on("ready", () => {
     });
   });
 
-  electron.ipcMain.addListener("server-started", (_ev, config) => {
-    const identityWindows = windows.get(config.keys.id);
-
-    if (identityWindows) {
-      const renderer = openMainWindowForIdentity(config);
-      identityWindows.renderer = renderer;
-      windows.set(config.keys.id, identityWindows);
-      // console.log("windows from open main", windows);
-      renderer.on("closed", () => {
-        delete identityWindows.renderer;
-        stopRunningIdentity(config.keys.id);
-      });
-    }
-  });
-
   electron.ipcMain.handle("consoleError", (_ev, ...o) => console.error(...o));
   electron.ipcMain.handle("badgeCount", (_ev, count) => {
     electron.app.badgeCount = count;
@@ -196,22 +193,19 @@ electron.app.on("ready", () => {
     }
   });
 
-  electron.app.on(
-    "second-instance",
-    (_ev, commandLine, _workingDirectory) => {
-      const url = commandLine.pop();
-      const browserWindow = windows[windows.keys().next()]?.renderer;
-      console.log("browser window for open url", browserWindow);
-      // the commandLine is array of strings in which last element is deep link url
-      if (ssbUri.isClassicMessageSSBURI(url)) {
-        const msgid = ssbUri.toMessageSigil(url);
-        browserWindow.webContents.send("navigate-to", msgid);
-      } else if (ssbUri.isFeedSSBURI(url)) {
-        const feedid = ssbUri.toFeedSigil(url);
-        browserWindow.webContents.send("navigate-to", feedid);
-      }
-    },
-  );
+  electron.app.on("second-instance", (_ev, commandLine, _workingDirectory) => {
+    const url = commandLine.pop();
+    const browserWindow = windows[windows.keys().next()]?.renderer;
+    console.log("browser window for open url", browserWindow);
+    // the commandLine is array of strings in which last element is deep link url
+    if (ssbUri.isClassicMessageSSBURI(url)) {
+      const msgid = ssbUri.toMessageSigil(url);
+      browserWindow.webContents.send("navigate-to", msgid);
+    } else if (ssbUri.isFeedSSBURI(url)) {
+      const feedid = ssbUri.toFeedSigil(url);
+      browserWindow.webContents.send("navigate-to", feedid);
+    }
+  });
 
   electron.ipcMain.handle("get-running-identities", async (_ev) => {
     const allWebContents = electron.webContents.getAllWebContents();
@@ -281,8 +275,9 @@ electron.app.on("ready", () => {
       });
 
       notification.addListener("click", (ev) => {
-
-        const windowId = sendNotificationEv.sender.keyForWindowsMap || windows.keys().next().value;
+        const windowId =
+          sendNotificationEv.sender.keyForWindowsMap ||
+          windows.keys().next().value;
         const browserWindow = windows.get(windowId)?.renderer;
 
         const url = notif.open;
@@ -461,13 +456,13 @@ electron.app.on("ready", () => {
 
   electron.ipcMain.on("search", (ev, terms) => {
     const background = windows.get(ev.sender.keyForWindowsMap).background;
-    background.webContents.send("search", terms);
+   // background.webContents.send("search", terms);
   });
 
   electron.ipcMain.on("is-search-available", (ev, terms) => {
     const background = windows.get(ev.sender.keyForWindowsMap).background;
     if (background) {
-      background.webContents.send("is-search-available", terms);
+     // background.webContents.send("is-search-available", terms);
     }
   });
 
@@ -549,10 +544,7 @@ electron.app.on("ready", () => {
       // console.log("open-custom-script-window", data);
       const id = ev.sender.keyForWindowsMap;
       const identityWindows = windows.get(id);
-      const win = openCustomScriptWindow(
-        identityWindows.ssbConfig,
-        data,
-      );
+      const win = openCustomScriptWindow(identityWindows.ssbConfig, data);
     });
   }
 
@@ -609,9 +601,11 @@ electron.app.on("ready", () => {
           break;
         default:
           console.log(
-            `Unknown menu item of type "${item.type}": ${
-              JSON.stringify(item, null, 2)
-            }`,
+            `Unknown menu item of type "${item.type}": ${JSON.stringify(
+              item,
+              null,
+              2,
+            )}`,
           );
       }
     }
