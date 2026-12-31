@@ -96,7 +96,7 @@
     "ssb-config": "^3.4.4",
     "ssb-conn": "~1.0.0",
     "ssb-db": "soapdog/ssb-db#v19.5.0",
-    "ssb-dht-invite": "file:../ssb-dht-shenanigans/new/ssb-dht-invite",
+    "ssb-dht-invite": "0.0.5-beta",
     "ssb-ebt": "^5.6.7",
     "ssb-friends": "^4.4.4",
     "ssb-invite": "^2.1.3",
