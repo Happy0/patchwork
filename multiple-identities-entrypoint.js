@@ -248,10 +248,6 @@ electron.app.on("ready", () => {
     if (windowsForIdentity?.customScriptWindow) {
       windowsForIdentity.customScriptWindow.close();
     }
-
-    if (windowsForIdentity?.background) {
-      windowsForIdentity.background.close();
-    }
   };
 
   // Notification event
