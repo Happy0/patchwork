@@ -207,6 +207,17 @@ electron.app.on("ready", () => {
     }
   });
 
+  electron.ipcMain.on('navigate-to-for-id', (_ev, ident, target, anchor) => {
+    console.log("navigate-to-for-id")
+    const browserWindow = windows.get(ident)?.renderer;
+
+    console.log(browserWindow)
+    if (browserWindow) {
+      browserWindow.webContents.send("navigate-to", target, anchor);
+    }
+
+  })
+
   electron.ipcMain.handle("get-running-identities", async (_ev) => {
     const allWebContents = electron.webContents.getAllWebContents();
     const identities = allWebContents
@@ -249,53 +260,6 @@ electron.app.on("ready", () => {
       windowsForIdentity.customScriptWindow.close();
     }
   };
-
-  // Notification event
-  electron.ipcMain.on("send-notification", (sendNotificationEv, notif) => {
-    const notificationsEnabled = preferences.get("notificationsEnabled", true);
-
-    if (notificationsEnabled) {
-      // console.log(`notif`, JSON.stringify(notif, null, 2));
-      const notification = new Notification({
-        title: notif.title,
-        body: notif.message,
-        icon: notif.icon,
-      });
-
-      notification.addListener("error", (ev) => {
-        console.log(`error notificagtion`, ev);
-      });
-
-      notification.addListener("failed", (ev) => {
-        console.log(`fail notificagtion`, ev);
-      });
-
-      notification.addListener("click", (ev) => {
-        const windowId =
-          sendNotificationEv.sender.keyForWindowsMap ||
-          windows.keys().next().value;
-        const browserWindow = windows.get(windowId)?.renderer;
-
-        const url = notif.open;
-        const anchor = notif.anchor;
-
-        console.log("browser window for open url", browserWindow);
-        if (ssbUri.isClassicMessageSSBURI(url)) {
-          const msgid = ssbUri.toMessageSigil(url);
-          browserWindow.webContents.send("navigate-to", msgid);
-        } else if (ssbUri.isFeedSSBURI(url)) {
-          const feedid = ssbUri.toFeedSigil(url);
-          browserWindow.webContents.send("navigate-to", feedid);
-        } else {
-          browserWindow.webContents.send("navigate-to", url, anchor);
-        }
-      });
-
-      notification.show();
-
-      console.dir(notification);
-    }
-  });
 
   /*
 == MENU STUFF ===========================================================================================================
