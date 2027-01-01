@@ -1,18 +1,12 @@
 const electron = require("electron");
-const { Notification } = require("electron");
 
 const Path = require("path");
 const defaultMenu = require("electron-default-menu");
-const WindowState = require("electron-window-state");
 const Menu = electron.Menu;
-const extend = require("xtend");
-const ssbKeys = require("ssb-keys");
 const announcements = require("./lib/announcements.js");
 const customScripts = require("./lib/depject/scripts/lua/custom-scripts.js");
 const {
   isFeatureEnabled,
-  enableFeature,
-  disableFeature,
 } = require("./lib/features.js");
 const ssbUri = require("ssb-uri2");
 
